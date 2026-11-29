@@ -12,6 +12,11 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-512.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script>
+/* Sichtschutz: Startseite erst nach Passwort. Gespeichert wird nur ein Hash, nicht das Passwort. */
+window.RL_PW='a8327d4a49d4631631d090a72297d8d749337a30e6eb0416bd3655b71e36481b';
+try{if(localStorage.getItem('rechenland-pw')!==window.RL_PW)document.documentElement.classList.add('locked');}catch(e){document.documentElement.classList.add('locked');}
+</script>
 <style>
 /* Schriften liegen (optional) im Ordner fonts/. Fehlen sie, nimmt der Browser eine ähnliche Systemschrift.
    Es werden keine Daten an Google oder andere Dienste gesendet. */
@@ -473,9 +478,39 @@ svg.map{display:block;width:100%;height:auto}
 .legal{text-align:center;font-size:15px;color:var(--muted)}
 .legal a{color:var(--muted);font-weight:700;text-underline-offset:3px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#lock{display:none}
+html.locked .app{display:none}
+html.locked #lock{display:flex}
+#lock{min-height:100%;align-items:center;justify-content:center;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.lockcard{width:100%;max-width:400px;background:var(--surface);border:2px solid var(--line);border-radius:24px;box-shadow:0 5px 0 var(--line);padding:22px 20px 18px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.lockcard svg.lc{width:150px;height:auto}
+.lockcard h1{font-size:34px}
+.lockcard p{margin:0;color:var(--muted);font-weight:700}
+.lockcard form{width:100%;display:flex;flex-direction:column;gap:10px}
+.lockcard input{font:inherit;font-family:var(--font-display);font-weight:800;font-size:24px;text-align:center;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--surface);color:var(--ink);width:100%}
+.lockcard input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.lockcard .err{color:var(--red);font-weight:700;min-height:1.4em}
+.lockcard .shake{animation:shake .4s}
 </style>
 </head>
 <body>
+<div id="lock">
+  <div class="lockcard">
+    <svg class="lc" viewBox="-95 -160 190 182" aria-hidden="true"><ellipse cx="0" cy="2" rx="82" ry="12" fill="#C9A06A"/><g><ellipse cx="0" cy="7" rx="88" ry="12" fill="#5DB6E0"/><path d="M-70 9q7-4 14 0M-44 13q7-4 14 0M40 12q7-4 14 0M62 8q7-4 14 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/></g><g><rect x="-18" y="-104" width="36" height="50" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/><path d="M-18 -64H18M-12 -64v10M2 -64v10M-18 -74H18M-5 -74v10M9 -74v10M-18 -84H18M-12 -84v10M2 -84v10M-18 -94H18M-5 -94v10M9 -94v10" stroke="#A4ADBF" stroke-width="1.2" fill="none"/><path d="M-23-102L0-136l23 34z" fill="#7B5CD6" stroke="#5A3FAE" stroke-width="2" stroke-linejoin="round"/><path d="M-4 -74v-12a4 4 0 0 1 8 0v12z" fill="#9FE3F5"/></g><g><rect x="-78" y="-96" width="28" height="86" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/><path d="M-78 -20H-50M-72 -20v10M-58 -20v10M-78 -30H-50M-65 -30v10M-78 -40H-50M-72 -40v10M-58 -40v10M-78 -50H-50M-65 -50v10M-78 -60H-50M-72 -60v10M-58 -60v10M-78 -70H-50M-65 -70v10M-78 -80H-50M-72 -80v10M-58 -80v10M-78 -90H-50M-65 -90v10" stroke="#A4ADBF" stroke-width="1.2" fill="none"/><path d="M-68 -62v-11a4 4 0 0 1 8 0v11z" fill="#9FE3F5"/></g><g><rect x="50" y="-96" width="28" height="86" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/><path d="M50 -20H78M56 -20v10M70 -20v10M50 -30H78M63 -30v10M50 -40H78M56 -40v10M70 -40v10M50 -50H78M63 -50v10M50 -60H78M56 -60v10M70 -60v10M50 -70H78M63 -70v10M50 -80H78M56 -80v10M70 -80v10M50 -90H78M63 -90v10" stroke="#A4ADBF" stroke-width="1.2" fill="none"/><path d="M60 -62v-11a4 4 0 0 1 8 0v11z" fill="#9FE3F5"/></g><g><rect x="-50" y="-62" width="100" height="52" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/><path d="M-50 -20H50M-44 -20v10M-30 -20v10M-16 -20v10M-2 -20v10M12 -20v10M26 -20v10M40 -20v10M-50 -30H50M-37 -30v10M-23 -30v10M-9 -30v10M5 -30v10M19 -30v10M33 -30v10M47 -30v10M-50 -40H50M-44 -40v10M-30 -40v10M-16 -40v10M-2 -40v10M12 -40v10M26 -40v10M40 -40v10M-50 -50H50M-37 -50v10M-23 -50v10M-9 -50v10M5 -50v10M19 -50v10M33 -50v10M47 -50v10M-50 -60H50M-44 -60v10M-30 -60v10M-16 -60v10M-2 -60v10M12 -60v10M26 -60v10M40 -60v10" stroke="#A4ADBF" stroke-width="1.2" fill="none"/><path d="M-37 -36v-9a5 5 0 0 1 10 0v9z" fill="#9FE3F5"/><path d="M27 -36v-9a5 5 0 0 1 10 0v9z" fill="#9FE3F5"/></g><g><rect x="-48" y="-70" width="8" height="8" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/><rect x="-37" y="-70" width="8" height="8" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/><rect x="-26" y="-70" width="8" height="8" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/><rect x="-15" y="-70" width="8" height="8" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/><rect x="-4" y="-70" width="8" height="8" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/><rect x="7" y="-70" width="8" height="8" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/><rect x="18" y="-70" width="8" height="8" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/><rect x="29" y="-70" width="8" height="8" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/><rect x="40" y="-70" width="8" height="8" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/><rect x="-78" y="-104" width="7" height="8" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/><rect x="-68" y="-104" width="7" height="8" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/><rect x="-58" y="-104" width="7" height="8" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/><rect x="51" y="-104" width="7" height="8" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/><rect x="61" y="-104" width="7" height="8" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/><rect x="71" y="-104" width="7" height="8" fill="#C9CED8" stroke="#7E889E" stroke-width="2"/></g><g><path d="M-82-98L-64-132l18 34z" fill="#D9573B" stroke="#A33A24" stroke-width="2" stroke-linejoin="round"/><path d="M-75-108h22M-70-119h12" stroke="#A33A24" stroke-width="1.4"/><path d="M46-98L64-132l18 34z" fill="#D9573B" stroke="#A33A24" stroke-width="2" stroke-linejoin="round"/><path d="M53-108h22M58-119h12" stroke="#A33A24" stroke-width="1.4"/></g><g><g class="gate"><path d="M-14 -10v-18a14 14 0 0 1 28 0v18z" fill="#8A5530"/><path d="M-7-10v-28M0-10v-31M7-10v-28M-14-20h28M-14-30h28" stroke="#5A3B22" stroke-width="1.6"/></g></g><g><rect x="-82" y="-11" width="164" height="12" rx="2" fill="#9AA3B2" stroke="#6E7890" stroke-width="2"/><path d="M-60-11v12M-36-11v12M-12-11v12M12-11v12M36-11v12M60-11v12" stroke="#6E7890" stroke-width="1.5"/></g><g><path d="M-14-10h28l5 24h-38z" fill="#A0673A" stroke="#6B3E1F" stroke-width="2" stroke-linejoin="round"/><path d="M-15-4h30M-17 3h34M-18 9h36" stroke="#6B3E1F" stroke-width="1.4"/><path d="M-13-30l-6 42M13-30l6 42" stroke="#5A6A8A" stroke-width="1.4" stroke-dasharray="2 2"/></g><g><path d="M-64 -132v-17" stroke="#5A3B22" stroke-width="2"/><path d="M-64 -149l15 4-15 5z" fill="#2D6CD8"/><path d="M64 -132v-17" stroke="#5A3B22" stroke-width="2"/><path d="M64 -149l15 4-15 5z" fill="#16935B"/><path d="M0 -136v-17" stroke="#5A3B22" stroke-width="2"/><path d="M0 -153l15 4-15 5z" fill="#FFB60F"/></g><g><circle class="tw" cx="-44" cy="-60" r="2.6" fill="#FFE27A" style="animation-delay:0s"/><circle class="tw" cx="-33" cy="-60" r="2.6" fill="#F48FB1" style="animation-delay:0.25s"/><circle class="tw" cx="-22" cy="-60" r="2.6" fill="#7FD6F2" style="animation-delay:0.5s"/><circle class="tw" cx="22" cy="-60" r="2.6" fill="#FFE27A" style="animation-delay:0.75s"/><circle class="tw" cx="33" cy="-60" r="2.6" fill="#F48FB1" style="animation-delay:1s"/><circle class="tw" cx="44" cy="-60" r="2.6" fill="#7FD6F2" style="animation-delay:1.25s"/>
+    <circle cx="-22" cy="-24" r="7" fill="#FFE27A" opacity=".45"/><circle cx="-22" cy="-24" r="3.5" fill="#FFE27A"/><circle cx="22" cy="-24" r="7" fill="#FFE27A" opacity=".45"/><circle cx="22" cy="-24" r="3.5" fill="#FFE27A"/>
+    <path d="M-76 0v-6" stroke="#3E9B5B" stroke-width="2"/><circle cx="-76" cy="-7" r="3.5" fill="#F48FB1"/><path d="M-66 2v-6" stroke="#3E9B5B" stroke-width="2"/><circle cx="-66" cy="-5" r="3.5" fill="#FFB60F"/><path d="M-56 0v-6" stroke="#3E9B5B" stroke-width="2"/><circle cx="-56" cy="-7" r="3.5" fill="#E0443A"/><path d="M56 0v-6" stroke="#3E9B5B" stroke-width="2"/><circle cx="56" cy="-7" r="3.5" fill="#8E5CC9"/><path d="M66 2v-6" stroke="#3E9B5B" stroke-width="2"/><circle cx="66" cy="-5" r="3.5" fill="#F48FB1"/><path d="M76 0v-6" stroke="#3E9B5B" stroke-width="2"/><circle cx="76" cy="-7" r="3.5" fill="#FFB60F"/></g></svg>
+    <h1>Rechenland</h1>
+    <p>Bitte gib das Passwort ein.</p>
+    <form id="lockForm" autocomplete="off">
+      <label for="lockPw" class="label" style="margin:0">Passwort</label>
+      <input id="lockPw" type="password" autocomplete="current-password" inputmode="text" autocapitalize="off" spellcheck="false">
+      <button class="big go" type="submit">Öffnen</button>
+    </form>
+    <div class="err" id="lockErr" aria-live="polite"></div>
+    <footer class="legal"><a href="impressum.html">Impressum</a> · <a href="impressum.html#datenschutz">Datenschutz</a></footer>
+  </div>
+</div>
 
 <div class="app">
 
@@ -1777,6 +1812,20 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
 renderMap();
 decorate();
 
+})();
+</script>
+<script>
+(function(){
+  var f=document.getElementById('lockForm');if(!f)return;
+  async function sha(t){var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('');}
+  if(document.documentElement.classList.contains('locked'))setTimeout(function(){try{document.getElementById('lockPw').focus();}catch(e){}},50);
+  f.addEventListener('submit',async function(e){
+    e.preventDefault();
+    var inp=document.getElementById('lockPw'),err=document.getElementById('lockErr');
+    var h='';try{h=await sha(inp.value.trim());}catch(x){err.textContent='Dieser Browser kann das Passwort nicht prüfen.';return;}
+    if(h===window.RL_PW){try{localStorage.setItem('rechenland-pw',h);}catch(x){}document.documentElement.classList.remove('locked');window.scrollTo(0,0);}
+    else{err.textContent='Das Passwort stimmt nicht.';inp.value='';inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake');inp.focus();}
+  });
 })();
 </script>
 </body>
