@@ -171,6 +171,7 @@ Lehnt Apple die App ab, kopiere die Begründung zu Claude. Dann wird nachgebesse
 | Meldung | Lösung |
 |---|---|
 | „command not found: npm“ | Node.js installieren (Teil 2) und das Terminal neu öffnen |
+| „The Capacitor CLI requires NodeJS >=24“ | Neuere Node.js-Version (LTS) von nodejs.org installieren |
 | „No account for team“ / kein Team auswählbar | Xcode → Einstellungen → Accounts: Apple-ID hinzufügen; Freischaltung des Entwicklerprogramms abwarten |
 | „Bundle identifier is not available“ | Eigenen Bundle Identifier wählen (siehe Teil 5) |
 | iPad erscheint nicht in Xcode | Kabel prüfen, „Vertrauen“ bestätigen, Entwicklermodus einschalten |
