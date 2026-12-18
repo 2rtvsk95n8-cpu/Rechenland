@@ -1,0 +1,12 @@
+{
+  "appId": "de.rechenland.klasse1",
+  "appName": "Rechenland",
+  "webDir": "www",
+  "backgroundColor": "#E6F0FA",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#E6F0FA",
+    "scrollEnabled": true,
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}
