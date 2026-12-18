@@ -1,0 +1,153 @@
+# Baut die Rechenland-App auf einem Mac in der Cloud und lädt sie zu App Store Connect hoch.
+# Start: auf GitHub unter "Actions" → "iOS-App bauen und hochladen" → "Run workflow".
+# Das App-Projekt liegt im Zweig "app-store" im Ordner "app". Die Website (Zweig "main") bleibt unberührt.
+#
+# Benötigte geheime Einstellungen (Settings → Secrets and variables → Actions):
+#   APPLE_TEAM_ID       Team-ID aus dem Apple-Entwicklerkonto (10 Zeichen)
+#   ASC_KEY_ID          Schlüssel-ID des App-Store-Connect-API-Schlüssels
+#   ASC_ISSUER_ID       Aussteller-ID (Issuer ID) aus App Store Connect
+#   ASC_PRIVATE_KEY     Inhalt der heruntergeladenen Datei AuthKey_XXXXXXXXXX.p8
+
+name: iOS-App bauen und hochladen
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versionsnummer im App Store (z. B. 1.0, bei Updates 1.1)"
+        required: true
+        default: "1.0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-app
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    name: App bauen und hochladen
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      APP_VERSION: ${{ github.event.inputs.version }}
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - name: Versionsnummer prüfen
+        run: |
+          if ! printf '%s' "$APP_VERSION" | grep -Eq '^[0-9]+(\.[0-9]+){0,2}$'; then
+            echo "::error::Die Versionsnummer muss so aussehen: 1.0 oder 1.2.3"
+            exit 1
+          fi
+          echo "Version $APP_VERSION, Build $BUILD_NUMBER"
+
+      - name: Geheime Einstellungen prüfen
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          missing=""
+          [ -n "$APPLE_TEAM_ID" ] || missing="$missing APPLE_TEAM_ID"
+          [ -n "$ASC_KEY_ID" ] || missing="$missing ASC_KEY_ID"
+          [ -n "$ASC_ISSUER_ID" ] || missing="$missing ASC_ISSUER_ID"
+          [ -n "$ASC_PRIVATE_KEY" ] || missing="$missing ASC_PRIVATE_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Diese geheimen Einstellungen fehlen in GitHub:$missing"
+            exit 1
+          fi
+
+      - name: App-Projekt holen (Zweig app-store)
+        uses: actions/checkout@v4
+        with:
+          ref: app-store
+
+      - name: Node.js 24 einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Xcode-Version anzeigen
+        run: xcodebuild -version
+
+      - name: App-Hülle einrichten
+        working-directory: app
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add ios
+          npx capacitor-assets generate --ios
+          npx cap sync ios
+
+      - name: Angabe zur Verschlüsselung setzen
+        working-directory: app/ios/App/App
+        run: |
+          /usr/libexec/PlistBuddy -c "Delete :ITSAppUsesNonExemptEncryption" Info.plist 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" Info.plist
+
+      - name: API-Schlüssel bereitstellen
+        env:
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/keys/AuthKey.p8"
+          chmod 600 "$RUNNER_TEMP/keys/AuthKey.p8"
+
+      - name: App bauen (Archiv)
+        working-directory: app/ios/App
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          if [ -d App.xcworkspace ]; then CONTAINER="-workspace App.xcworkspace"; else CONTAINER="-project App.xcodeproj"; fi
+          xcodebuild $CONTAINER \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION="$APP_VERSION" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            archive
+
+      - name: Zu App Store Connect hochladen
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "### Hochgeladen: Version $APP_VERSION (Build $BUILD_NUMBER)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Nach 15 bis 30 Minuten erscheint der Build in App Store Connect unter TestFlight." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: API-Schlüssel löschen
+        if: always()
+        run: rm -f "$RUNNER_TEMP/keys/AuthKey.p8"
